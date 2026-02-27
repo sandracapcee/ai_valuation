@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Valuation | PropertyStellar</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg: #000000;
+            --card-bg: #050505;
+            --text-main: #FFFFFF;
+            --text-muted: #888888;
+            --accent: #FFFFFF;
+            --risk-high-bg: rgba(255, 255, 255, 0.05);
+            --risk-high-text: #FFFFFF;
+            --risk-medium-bg: rgba(255, 255, 255, 0.03);
+            --risk-medium-text: #CCCCCC;
+            --risk-low-bg: rgba(255, 255, 255, 0.02);
+            --risk-low-text: #AAAAAA;
+            --border: #222222;
+        }
+
+        .noise {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0.03;
+            z-index: 9999;
+            background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        .texture {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(45deg,
+                    transparent,
+                    transparent 100px,
+                    rgba(255, 255, 255, 0.01) 100px,
+                    rgba(255, 255, 255, 0.01) 101px);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .glow {
+            display: none;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #000000 !important;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem 1rem;
+            overflow-x: hidden;
+            letter-spacing: -0.01em;
+            box-shadow: none !important;
+        }
+
+        html {
+            background-color: #000000 !important;
+        }
+
+        .valuation-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 0.25rem;
+            width: 100%;
+            max-width: 600px;
+            padding: 3rem;
+            box-shadow: 0 40px 100px rgba(0, 0, 0, 0.8);
+            animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .valuation-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: #FFFFFF;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .badge-ai {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            background: #FFFFFF;
+            border-radius: 0;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        .copy-button {
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border);
+            background: #111111;
+        }
+
+        .copy-button:hover {
+            color: white;
+            background: #222222;
+            border-color: #444444;
+            transform: scale(1.05);
+        }
+
+        .copy-button svg {
+            width: 20px !important;
+            height: 20px !important;
+        }
+
+        .copy-button.success {
+            background: #FFFFFF;
+            color: #000000;
+            border-color: #FFFFFF;
+        }
+
+        /* Toast Styles */
+        #toast-container {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10000;
+        }
+
+        .toast {
+            background: #FFFFFF;
+            color: #000000;
+            padding: 0.75rem 1.5rem;
+            border-radius: 999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        h2.location {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        p.property-type {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2rem;
+            border-top: 1px solid var(--border);
+            padding-top: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-item .label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-item .value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .metric-item .value.roi {
+            color: #FFFFFF;
+        }
+
+        .metric-item .value.yield {
+            color: #FFFFFF;
+            opacity: 0.8;
+        }
+
+        .risk-box {
+            border-radius: 1rem;
+            padding: 1.25rem;
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .risk-box.risk-high {
+            background: var(--risk-high-bg);
+        }
+
+        .risk-box.risk-medium {
+            background: var(--risk-medium-bg);
+        }
+
+        .risk-box.risk-low {
+            background: var(--risk-low-bg);
+        }
+
+        .risk-high .risk-icon,
+        .risk-high .risk-content h4 {
+            color: var(--risk-high-text);
+        }
+
+        .risk-medium .risk-icon,
+        .risk-medium .risk-content h4 {
+            color: var(--risk-medium-text);
+        }
+
+        .risk-low .risk-icon,
+        .risk-low .risk-content h4 {
+            color: var(--risk-low-text);
+        }
+
+        .risk-content h4 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .risk-content p {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+
+        .confidence-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .confidence-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .confidence-bar-container {
+            flex: 1;
+            height: 6px;
+            background: #1F2937;
+            border-radius: 999px;
+            margin: 0 1rem;
+            overflow: hidden;
+        }
+
+        .confidence-bar {
+            height: 100%;
+            background: #FFFFFF;
+            border-radius: 0;
+        }
+
+        .confidence-value {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+
+
+        .footer-note {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            margin-top: 1rem;
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-new-valuation {
+            background: transparent;
+            color: var(--text-muted);
+            width: 100%;
+            padding: 0.85rem;
+            border-radius: 0.75rem;
+            border: 1px solid var(--border);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+            transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s;
+            cursor: pointer;
+        }
+
+        .btn-new-valuation:hover {
+            background: #FFFFFF;
+            color: #000000;
+            border-color: #FFFFFF;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+
+<body>
+    <div id="toast-container"></div>
+    <div class="noise"></div>
+    <div class="texture"></div>
+    <div class="valuation-card">
+        <div class="header-top">
+            <div class="badge-ai">
+                <div class="dot"></div>
+                AI VALUATION
+            </div>
+            <i data-lucide="copy" class="copy-button" size="20"></i>
+        </div>
+
+        <h2 class="location">{{ snapshot.location }}</h2>
+        <p class="property-type">
+            {% if snapshot.bedrooms == 0 %}Studio{% else %}{{ snapshot.bedrooms }}BR{% endif %}
+            {% if snapshot.raw_data and snapshot.raw_data.property_type %}{{ snapshot.raw_data.property_type }}{% else
+            %}Apartment{% endif %}
+            {% if snapshot.raw_data and snapshot.raw_data.features %}&bull; {{ snapshot.raw_data.features | join('
+            &bull; ') }}{% endif %}
+        </p>
+
+        <div class="metrics-grid">
+            <div class="metric-item">
+                <div class="label"><i data-lucide="home" size="16"></i> Estimated Value</div>
+                <div class="value">AED {{ "{:,.2f}M".format(valuation.estimated_value_high / 1000000) }}</div>
+            </div>
+            <div class="metric-item">
+                <div class="label"><i data-lucide="bar-chart-2" size="16"></i> Price / sq ft</div>
+                <div class="value">AED {{ "{:,.0f}".format(valuation.price_per_sqft) }}</div>
+            </div>
+            <div class="metric-item">
+                <div class="label"><i data-lucide="trending-up" size="16"></i> 1-Year ROI</div>
+                <div class="value roi">+{{ valuation.projected_roi }}%</div>
+            </div>
+            <div class="metric-item">
+                <div class="label"><i data-lucide="percent" size="16"></i> Rental Yield</div>
+                <div class="value yield">{{ valuation.rental_yield }}%</div>
+            </div>
+        </div>
+
+        <div class="risk-box risk-{{ valuation.risk_level | lower }}">
+            <i data-lucide="{% if valuation.risk_level == 'High' %}alert-triangle{% elif valuation.risk_level == 'Medium' %}alert-circle{% else %}shield-check{% endif %}"
+                class="risk-icon" size="20"></i>
+            <div class="risk-content">
+                <h4>{{ valuation.risk_level }} Risk</h4>
+                <p>
+                    {% if valuation.risk_level == "High" %}
+                    Off-plan project with extended handover timeline. Developer track record is mixed.
+                    {% elif valuation.risk_level == "Medium" %}
+                    Market fluctuations in the area suggest a cautious approach.
+                    {% else %}
+                    Stable secondary market listing with strong historical rental demand.
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+
+        <div class="confidence-row">
+            <span class="confidence-label">Confidence Score</span>
+            <div class="confidence-bar-container">
+                <div class="confidence-bar" id="confidence-bar"></div>
+            </div>
+            <span class="confidence-value">{{ valuation.confidence_score }}%</span>
+        </div>
+
+
+
+        <a href="/" class="btn-new-valuation">
+            <i data-lucide="rotate-ccw" size="18"></i>
+            Valuate Another Property
+        </a>
+
+        <div class="footer-note">
+            Sources: OpenStreetMap AI &bull; DLD Transaction History &bull; Market Benchmarks
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // Share Functionality & Toast
+        const copyBtn = document.querySelector('.copy-button');
+        const toastContainer = document.getElementById('toast-container');
+
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = `<i data-lucide="check" size="16"></i> ${message}`;
+            toastContainer.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        if (copyBtn) {
+            copyBtn.addEventListener('click', async () => {
+
+                try {
+                    await navigator.clipboard.writeText(window.location.href);
+                    copyBtn.classList.add('success');
+                    const originalContent = copyBtn.innerHTML;
+                    copyBtn.innerHTML = '<i data-lucide="check" size="20"></i>';
+                    lucide.createIcons();
+
+                    showToast('Link copied to clipboard');
+
+                    setTimeout(() => {
+                        copyBtn.classList.remove('success');
+                        copyBtn.innerHTML = originalContent;
+                        lucide.createIcons();
+                    }, 2000);
+                } catch (err) {
+                    console.error('Error copying:', err);
+                }
+            });
+        }
+        // Confidence Bar Animation
+        const bar = document.getElementById('confidence-bar');
+        if (bar) {
+            setTimeout(() => {
+                bar.style.width = '{{ valuation.confidence_score }}%';
+            }, 100);
+        }
+    </script>
+</body>
+
+</html>
